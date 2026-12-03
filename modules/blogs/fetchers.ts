@@ -1,9 +1,9 @@
 import type { BlogApi, BlogsApiResponse } from "./types"
 
-const API_URL = process.env.API_URL || "http://localhost:8000/api/v1"
+const apiURL  = process.env.NEXT_PUBLIC_API_URL  || "http://localhost:8000/api/v1"
 
 export const urls = {
-  apiURL: API_URL,
+  apiURL: apiURL ,
 }
 
 export async function fetchBlogs() {

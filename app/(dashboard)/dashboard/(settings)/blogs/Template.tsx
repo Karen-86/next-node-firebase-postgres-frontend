@@ -2,27 +2,18 @@
 
 import React, { useState, useEffect } from "react"
 import {
-  InputDemo,
   ButtonDemo,
-  AccordionDemo,
-  UploadImageDemo,
   BlogsPanelSkeleton,
 } from "@/components/index"
 import { PlusIcon, TrashIcon } from "lucide-react"
 import { LOCAL_DATA } from "@/constants/index"
-import { v4 as uuidv4 } from "uuid"
 import DeleteBlogDialog from "./delete-blog-dialog/DeleteBlogDialog"
-import { Blog, CreateBlogInput } from "@/modules/blogs/types"
 import { useBlogStore } from "@/modules/blogs/store"
-import { successAlert, errorAlert, warningAlert } from "@/lib/utils/alert"
 import { useUserStore } from "@/modules/users/store"
-import { slugify } from "@/lib/utils/formatters"
 import Link from "next/link"
 import { Plus, Trash } from "lucide-react"
 
-const { placeholderImage } = LOCAL_DATA.images
 const { penIcon } = LOCAL_DATA.svgs
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
 
 const Template = () => {
   const blogs = useBlogStore((s) => s.blogs)
