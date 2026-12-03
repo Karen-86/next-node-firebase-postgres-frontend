@@ -1,0 +1,351 @@
+import { useAuthStore } from "@/modules/auth/store"
+import { useUserStore } from "@/modules/users/store"
+import { successAlert, errorAlert, warningAlert } from "@/lib/utils/alert"
+
+import {
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
+  updatePassword,
+  updateEmail,
+  verifyBeforeUpdateEmail,
+  signOut,
+  GoogleAuthProvider,
+  EmailAuthProvider,
+  linkWithCredential,
+  sendEmailVerification,
+  reauthenticateWithCredential,
+  updateProfile,
+} from "firebase/auth"
+import {
+  collection,
+  doc,
+  setDoc,
+  addDoc,
+  getDoc,
+  deleteDoc,
+  serverTimestamp,
+} from "firebase/firestore"
+import { auth, db } from "@/lib/firebase/config/firebaseClient"
+import { User } from "firebase/auth"
+import * as authApi from "@/modules/auth/api"
+import * as usersApi from "@/modules/users/api"
+import { resetAllStores } from "@/store/utils/resetAllStores"
+
+const noop = () => {}
+
+export const useAuthActions = () => {
+  const setIsAuthUserLoading = useAuthStore((s) => s.setIsAuthUserLoading)
+  const setIsCurrentUserLoading = useUserStore((s) => s.setIsCurrentUserLoading)
+  const authUser = useAuthStore((s) => s.authUser)
+  const getCurrentUserAsync = useUserStore((s) => s.getCurrentUserAsync)
+  const setAuthUser = useAuthStore((s) => s.setAuthUser)
+  const getUsersAsync = useUserStore((s) => s.getUsersAsync)
+
+  const handleSignUp = async ({
+    name = "",
+    email = "",
+    password = "",
+    setIsLoading = (_: boolean) => {},
+  }) => {
+    setIsLoading(true)
+    setIsCurrentUserLoading(true)
+    try {
+      const res = await createUserWithEmailAndPassword(auth, email, password)
+      await updateProfile(res.user, { displayName: name })
+
+      handleEmailVerification({ user: res.user })
+
+      // create user in DB
+      const fields = { displayName: res.user.displayName ?? "" }
+      const newProfile = await authApi.register({ body: fields })
+
+      if (!newProfile.success) {
+        sessionStorage.setItem(
+          "signOutDetails",
+          JSON.stringify([{ status: "failure", message: newProfile.message }])
+        )
+
+        handleSignOut()
+        return
+      }
+
+      getCurrentUserAsync()
+
+      successAlert("You’ve signed up successfully!")
+    } catch (err: any) {
+      err.message == "Firebase: Error (auth/email-already-in-use)."
+        ? errorAlert("Email already in use. Please use a different email or log in.")
+        : errorAlert(err.message || "Internal server error. Please try again later.")
+
+      console.error(err, "=handleSignUp= request error")
+    } finally {
+      setIsLoading(false)
+      setIsCurrentUserLoading(false)
+    }
+  }
+
+  const handleSignIn = async ({ email = "", password = "", setIsLoading = (_: boolean) => {} }) => {
+    setIsLoading(true)
+    setIsCurrentUserLoading(true)
+    try {
+      const res = await signInWithEmailAndPassword(auth, email, password)
+
+      await checkDBUserExist(res.user)
+
+      successAlert("You’ve signed in successfully!")
+    } catch (err: any) {
+      err.message === "Firebase: Error (auth/invalid-credential)."
+        ? errorAlert("Invalid email or password.")
+        : errorAlert(err.message || "Internal server error. Please try again later.")
+
+      console.error(err, "=handleSignIn= request error")
+    } finally {
+      setIsLoading(false)
+      setIsCurrentUserLoading(false)
+    }
+  }
+
+  const handleSignInWithGoogle = async ({ setIsLoading = (_: boolean) => {} } = {}) => {
+    setIsLoading(true)
+    setIsCurrentUserLoading(true)
+    try {
+      const provider = new GoogleAuthProvider()
+      const res = await signInWithPopup(auth, provider)
+
+      await checkDBUserExist(res.user)
+
+      // refresh Manage Account popup
+      setAuthUser(res.user)
+
+      successAlert("You’ve signed in successfully!")
+    } catch (err: any) {
+      err.code === "auth/popup-closed-by-user"
+        ? console.log("User closed the popup before completing sign-in.")
+        : errorAlert(err.message || "Internal server error. Please try again later.")
+
+      console.error(err, "=handleSignInWithGoogle= request error")
+    } finally {
+      setIsLoading(false)
+      setIsCurrentUserLoading(false)
+    }
+  }
+
+  // const handleReplaceGoogleAccount = async () => {
+  //   if (!authUser) return
+
+  //   try {
+  //     // Remove the old Google identity
+  //     await unlink(authUser, "google.com")
+
+  //     // Link the new Google identity
+  //     const provider = new GoogleAuthProvider()
+  //     const result = await linkWithPopup(auth.currentUser!, provider)
+
+  //     successAlert(
+  //       `Google account changed to ${
+  //         result.user.providerData.find((p) => p.providerId === "google.com")?.email
+  //       }`
+  //     )
+  //   } catch (err: any) {
+  //     errorAlert(err.message || "Unable to replace Google account.")
+  //     console.error(err)
+  //   }
+  // }
+
+  const handleSignOut = async ({ successCB = noop, setIsLoading = (_: boolean) => {} } = {}) => {
+    setIsLoading(true)
+    try {
+      await signOut(auth)
+      // successAlert("You’ve signed out successfully!")
+      // router.push("/sign-in");
+      // resetAllStores()
+
+      let details = []
+      const stored = sessionStorage.getItem("signOutDetails")
+      if (stored) details = JSON.parse(stored)
+      details.push({ status: "success", message: "You’ve signed out successfully!" })
+      sessionStorage.setItem("signOutDetails", JSON.stringify(details))
+
+      window.location.href = "/sign-in"
+      successCB()
+    } catch (err: any) {
+      errorAlert(err.message || "Internal server error. Please try again later.")
+      console.error(err, "=handleSignOut= request error")
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const handleEmailVerification = async ({
+    user,
+    setIsLoading = () => {},
+    ignoreAlert = false,
+  }: {
+    user: User
+    setIsLoading?: (_: boolean) => void
+    ignoreAlert?: boolean
+  }) => {
+    setIsLoading(true)
+    try {
+      await sendEmailVerification(user, { url: `${window.location.origin}/dashboard` })
+      if (!ignoreAlert) successAlert("Verification email sent! Please check your inbox.")
+    } catch (err: any) {
+      errorAlert(err.message || "Internal server error. Please try again later.")
+      console.error(err, "=handleEmailVerification= request error")
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const handleLinkEmailPasswordAccount = async ({
+    email = "",
+    password = "",
+    setIsLoading = (_: boolean) => {},
+    successCB = () => {},
+  }) => {
+    if (!authUser) return
+    setIsLoading(true)
+    const credential = EmailAuthProvider.credential(email, password)
+    try {
+      await linkWithCredential(authUser, credential)
+      await handleEmailVerification({ user: authUser, ignoreAlert: true })
+      // successAlert("Successfully linked email/password account!")
+      successCB()
+    } catch (err: any) {
+      errorAlert(err.message || "Internal server error. Please try again later.")
+      console.error(err, "=handleLinkEmailPasswordAccount= request error")
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const handleResetPassword = async ({ email = "", setIsLoading = (_: boolean) => {} }) => {
+    setIsLoading(true)
+    try {
+      await sendPasswordResetEmail(auth, email)
+      successAlert("Password reset link sent! Check your email.")
+    } catch (err: any) {
+      errorAlert(err.message || "Internal server error. Please try again later.")
+      console.error(err, "=handleResetPassword= request error")
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const handleUpdatePassword = async ({
+    oldPassword = "",
+    password = "",
+    setIsLoading = (_: boolean) => {},
+    successCB = () => {},
+  }) => {
+    if (!authUser || !authUser.email) return
+    setIsLoading(true)
+    try {
+      const credential = EmailAuthProvider.credential(authUser.email, oldPassword)
+      await reauthenticateWithCredential(authUser, credential)
+      await updatePassword(authUser, password)
+      successCB()
+    } catch (err: any) {
+      errorAlert(err.message || "Internal server error. Please try again later.")
+      console.error(err, "=handleUpdatePassword= request error")
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const handleUpdateEmail = async ({
+    email = "",
+    setIsLoading = (_: boolean) => {},
+    successCB = () => {},
+  }) => {
+    if (!authUser) return
+    setIsLoading(true)
+    try {
+      await verifyBeforeUpdateEmail(authUser, email)
+      // await updateEmail(currentUser, email);
+      // handleEmailVerification({ user: res.user });
+      // successAlert("Your email has been updated successfully!");
+      successCB()
+      successAlert("Confirmation sent. Click the link in your new email to update.")
+    } catch (err: any) {
+      errorAlert(err.message || "Internal server error. Please try again later.")
+      console.error(err, "=handleUpdateEmail= request error")
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const handleReauthenticate = async ({ password = "", setIsLoading = (_: boolean) => {} }) => {
+    if (!authUser || !authUser.email) return
+    setIsLoading(true)
+    try {
+      const credential = EmailAuthProvider.credential(authUser.email, password)
+      await reauthenticateWithCredential(authUser, credential)
+      successAlert("reauthenticated successfully")
+      console.log("reauthenticated successfully")
+    } catch (err: any) {
+      errorAlert(err.message || "Internal server error. Please try again later.")
+      console.error(err, "=handleReauthenticate= request error")
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const checkDBUserExist = async (firebaseUser: User) => {
+    const profile = await usersApi.getCurrentUser()
+
+    const profileExists = profile.success
+
+    if (!profile.success) {
+      if (profile.status === 404) {
+        // If user doesn't exist in DB, create user in DB
+        const fields = {
+          displayName: firebaseUser.displayName ?? "",
+          photoURL: firebaseUser.photoURL ?? "",
+        }
+
+        const newProfile = await authApi.register({ body: fields })
+        if (!newProfile.success) {
+          sessionStorage.setItem(
+            "signOutDetails",
+            JSON.stringify([{ status: "failure", message: newProfile.message }])
+          )
+
+          handleSignOut()
+
+          return
+        }
+
+        successAlert("User created.")
+      } else {
+        errorAlert(profile.message)
+
+        return
+      }
+    }
+
+    // if email updated in auth, update email in DB
+    if (profileExists && profile.data.email !== firebaseUser.email) {
+      await usersApi.updateCurrentUserEmail()
+    }
+
+    if (!firebaseUser.emailVerified)
+      warningAlert("This email isn’t verified. Please check your inbox to verify it.")
+
+    getCurrentUserAsync()
+  }
+
+  return {
+    handleSignUp,
+    handleSignIn,
+    handleSignInWithGoogle,
+    handleSignOut,
+    handleLinkEmailPasswordAccount,
+    handleResetPassword,
+    handleUpdatePassword,
+    handleUpdateEmail,
+    handleReauthenticate,
+  }
+}
