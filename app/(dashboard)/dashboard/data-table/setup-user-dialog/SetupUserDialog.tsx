@@ -10,7 +10,7 @@ import {
 } from "@/components/index"
 import { successAlert, errorAlert, warningAlert } from "@/lib/utils/alert"
 
-import { DropdownMenuCheckboxes } from "@/components/index.js"
+import { DropdownMenuCheckboxes } from "@/components/index"
 import { ChevronDown } from "lucide-react"
 import { useAuthActions } from "@/modules/auth/hooks/useAuthActions"
 import { useUserStore } from "@/modules/users/store"

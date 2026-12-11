@@ -114,7 +114,7 @@ ListItem.displayName = "ListItem";
 //   DropdownMenuSubContent,
 // } from "@/components/ui/dropdown-menu";
 
-// import { DropdownMenuDemo, ModeToggle, ButtonDemo, SheetDemo, AccordionDemo } from "@/components/index.js";
+// import { DropdownMenuDemo, ModeToggle, ButtonDemo, SheetDemo, AccordionDemo } from "@/components/index";
 // import { Mail, UserPlus, Users, ChevronDown, Menu } from "lucide-react";
 // import { Button } from "../ui/button";
 

@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useEffect, useState, useRef } from "react"
-import { BlogCard, LoadingScreen, BreadcrumbDemo, ButtonDemo } from "@/components/index.js"
+import { BlogCard, LoadingScreen, BreadcrumbDemo, ButtonDemo } from "@/components/index"
 import Link from "next/link"
 import { CornerUpLeftIcon } from "lucide-react"
 import { LOCAL_DATA } from "@/constants/index"

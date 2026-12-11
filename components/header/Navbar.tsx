@@ -2,7 +2,7 @@
 
 import React from "react";
 import {LOCAL_DATA} from "@/constants/index";
-import { ButtonDemo, ModeToggle, NavUserDemo } from "@/components/index.js";
+import { ButtonDemo, ModeToggle, CustomNavUser } from "@/components/index";
 import { NavigationMenuDemo } from "./NavigationMenuDemo";
 import { SidebarNavigationMenuDemo } from "./SidebarNavigationMenuDemo";
 import Link from "next/link";
@@ -49,7 +49,7 @@ export default function Navbar() {
         <div className="flex items-center">
           <div className="min-w-[88px] flex justify-end">
             {authUser ? (
-              <NavUserDemo triggerClassName=" rounded-full! h-10 w-10 [&_.user-details]:hidden" />
+              <CustomNavUser triggerClassName=" rounded-full! h-10 w-10 [&_.user-details]:hidden" />
             ) : (
               <Link href={`/sign-in`}>
                 <ButtonDemo variant="ghost" text={`Sign In`} />

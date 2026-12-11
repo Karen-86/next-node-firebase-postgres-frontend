@@ -39,7 +39,7 @@ import {
   ButtonDemo,
   // SelectScrollable,
   SelectDemo,
-} from "@/components/index.js"
+} from "@/components/index"
 import { useAuthStore } from "@/modules/auth/store"
 
 interface DataTableProps<TData, TValue> {

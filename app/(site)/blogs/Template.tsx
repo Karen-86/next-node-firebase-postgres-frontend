@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useEffect } from "react"
-import { BlogCard } from "@/components/index.js"
+import { BlogCard } from "@/components/index"
 import { Blog } from "@/modules/blogs/types"
 import { useBlogStore } from "@/modules/blogs/store"
 import { useAuthStore } from "@/modules/auth/store"
