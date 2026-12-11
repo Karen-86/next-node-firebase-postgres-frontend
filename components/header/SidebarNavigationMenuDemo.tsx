@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Button } from "../ui/button";
-import { SheetDemo, AccordionDemo, NavUserDemo, ButtonDemo } from "@/components/index";
+import { SheetDemo, AccordionDemo, ButtonDemo } from "@/components/index";
 import { Menu, MoreVertical  } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { navLinks, dropdownLinksModules } from "./Navbar";
