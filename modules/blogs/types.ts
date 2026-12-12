@@ -55,7 +55,8 @@ export type BlogApi = Blog & {
 export type ApiResponse<T> = {
   success: boolean
   message: string
-  data: T
+  data: T | null 
+  status?: any
 }
 
 export type BlogsApiResponse = ApiResponse<BlogApi[]>

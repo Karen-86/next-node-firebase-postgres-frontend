@@ -1,12 +1,12 @@
-import type { BlogApi, BlogsApiResponse } from "./types"
+import type { BlogApi, BlogsApiResponse, BlogApiResponse } from "./types"
 
-const apiURL  = process.env.NEXT_PUBLIC_API_URL  || "http://localhost:8000/api/v1"
+const apiURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1"
 
 export const urls = {
-  apiURL: apiURL ,
+  apiURL: apiURL,
 }
 
-export async function fetchBlogs() {
+export async function fetchBlogs(): Promise<BlogsApiResponse> {
   try {
     const response = await fetch(`${urls.apiURL}/blogs`)
     const result: BlogsApiResponse = await response.json()
@@ -18,10 +18,7 @@ export async function fetchBlogs() {
     return {
       success: true,
       message: "success",
-      data: result.data.map((item) => {
-        const { createdAt, updatedAt, ...rest } = item
-        return rest
-      }),
+      data: result.data,
       status: response.status,
     }
   } catch (err: any) {
@@ -30,7 +27,7 @@ export async function fetchBlogs() {
   }
 }
 
-export async function fetchBlogBySlug({ blogSlug = "" }) {
+export async function fetchBlogBySlug({ blogSlug = "" }): Promise<BlogApiResponse> {
   try {
     if (!blogSlug) throw new Error("Invalid slug")
 
