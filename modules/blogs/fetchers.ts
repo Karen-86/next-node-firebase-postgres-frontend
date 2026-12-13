@@ -7,49 +7,51 @@ export const urls = {
 }
 
 export async function fetchBlogs(): Promise<BlogsApiResponse> {
-  try {
-    const response = await fetch(`${urls.apiURL}/blogs`)
-    const result: BlogsApiResponse = await response.json()
+  const res = await fetch(`${urls.apiURL}/blogs`)
+  const data: BlogsApiResponse = await res.json()
 
-    if (!response.ok) throw new Error(result.message || "Blogs not found")
-
-    console.log(result, "-fetchBlogs-")
-
+  if (!res.ok)
     return {
-      success: true,
-      message: "success",
-      data: result.data,
-      status: response.status,
+      success: false,
+      message: data.message || "Blogs not found",
+      data: null,
+      status: res.status,
     }
-  } catch (err: any) {
-    console.error("-fetchBlogs- error:", err)
-    return { success: false, message: err.message, data: null, status: err.status || 0 }
+
+  console.log(data, "-fetchBlogs-")
+
+  return {
+    success: true,
+    message: "success",
+    data: data.data,
+    status: res.status,
   }
 }
 
 export async function fetchBlogBySlug({ blogSlug = "" }): Promise<BlogApiResponse> {
-  try {
-    if (!blogSlug) throw new Error("Invalid slug")
+  if (!blogSlug) throw new Error("Invalid slug")
 
-    const response = await fetch(`${urls.apiURL}/blogs/slug/${blogSlug}`, {
-      // cache: "no-store"         // Always fetch fresh data; page equivalent: dynamic = "force-dynamic"
-      // cache: "force-cache"     // Cache the response; page equivalent: dynamic = "force-static" (not exactly equivalent)
-      // next: { revalidate: 60 } // Revalidate cached data after 60 seconds; page equivalent: revalidate = 60
-    })
-    const result = await response.json()
-
-    if (!response.ok) throw new Error(result.message || "Blog not found")
-
-    console.log(result, "-fetchBlogBySlug-")
-
+  const res = await fetch(`${urls.apiURL}/blogs/slug/${blogSlug}`, {
+    // cache: "no-store"         // Always fetch fresh data; page equivalent: dynamic = "force-dynamic"
+    // cache: "force-cache"     // Cache the response; page equivalent: dynamic = "force-static" (not exactly equivalent)
+    // next: { revalidate: 60 } // Revalidate cached data after 60 seconds; page equivalent: revalidate = 60
+  })
+  const data = await res.json()
+ 
+  if (!res.ok)
     return {
-      success: true,
-      message: "success",
-      data: result.data,
-      status: response.status,
+      success: false,
+      message: data.message || "Blogs not found",
+      data: null,
+      status: res.status,
     }
-  } catch (err: any) {
-    console.error("-fetchBlogBySlug- error:", err)
-    return { success: false, message: err.message, data: null, status: err.status || 0 }
+
+  console.log(data, "-fetchBlogBySlug-")
+
+  return {
+    success: true,
+    message: "success",
+    data: data.data,
+    status: res.status,
   }
 }

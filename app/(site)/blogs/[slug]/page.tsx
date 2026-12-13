@@ -22,6 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     openGraph: {
       title:  data.metaTitle,
       description: data.metaDescription,
+      siteName: data.metaTitle,
       type: "article",
       images: data.images?.map((img:any) => `${img.url}`) || [], // Open Graph doesn’t support base64 data URIs.
     },
