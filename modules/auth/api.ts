@@ -1,4 +1,4 @@
-import request, { createHeaders } from "@/lib/api/client.js"
+import request, { createHeaders } from "@/lib/api/client"
 
 export async function register({ body }: any) {
   const url = `/auth/register`

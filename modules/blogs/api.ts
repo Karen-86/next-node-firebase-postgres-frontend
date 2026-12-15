@@ -1,4 +1,4 @@
-import request, { createHeaders, urls, requestMiddleware } from "@/lib/api/client.js"
+import request, { createHeaders, urls, requestMiddleware } from "@/lib/api/client"
 
 // for custom api
 // import axios from "axios";
